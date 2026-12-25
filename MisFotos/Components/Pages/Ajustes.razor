@@ -1,0 +1,71 @@
+@page "/ajustes"
+@implements IDisposable
+@inject ServicioAjustes servicioAjustes
+@inject ServicioTraslado servicioTraslado
+@inject ServicioImportacion servicioImportacion
+
+<PageTitle>Ajustes - Mis Fotos</PageTitle>
+<div class="pagina">
+    <h1>Ajustes</h1>
+    <section class="tarjeta">
+        <h2>Dónde se guardan las fotos</h2>
+        <p class="ruta-actual"><Icono Nombre="carpeta" /> <b>@servicioAjustes.strRutaActual</b></p>
+        <p class="suave">Dentro se ordenan por año y mes, por ejemplo <code>2022\08\IMG_1234.jpg</code>.</p>
+        <button class="boton" disabled="@bOcupado" @onclick="() => bElegir = !bElegir">Cambiar carpeta</button>
+        @if (bOcupado) { <span class="suave">Espera a que termine lo que está en marcha.</span> }
+        @if (bElegir && !bOcupado) { <SelectorCarpeta PermitirCrear="true" TextoBoton="Guardar aquí mis fotos" AlElegir="FuncionCambiar" /> }
+        @if (strAviso.Length > 0) { <p class="error">@strAviso</p> }
+    </section>
+    @if (servicioTraslado.bEnMarcha)
+    {
+        <section class="tarjeta">
+            <h2>Moviendo tus fotos</h2>
+            <div class="medidor grande"><i style="width:@(servicioTraslado.iTotal == 0 ? 0 : 100 * servicioTraslado.iHechas / servicioTraslado.iTotal)%"></i></div>
+            <p>@servicioTraslado.iHechas.ToString("N0") de @servicioTraslado.iTotal.ToString("N0")</p>
+            <button class="boton" @onclick="servicioTraslado.FuncionParar">Parar</button>
+        </section>
+    }
+    else if (iPendientes > 0)
+    {
+        <section class="tarjeta">
+            <h2>Hay @iPendientes.ToString("N0") fotos en otra carpeta</h2>
+            <p class="suave">Se siguen viendo igual. Si las mueves, cada una se copia, se comprueba y entonces se quita de la carpeta de antes.</p>
+            <button class="boton principal" disabled="@bOcupado" @onclick="servicioTraslado.FuncionEmpezar">Mover a la carpeta nueva</button>
+        </section>
+    }
+    @if (servicioTraslado.strError.Length > 0) { <p class="error">@(servicioTraslado.iFallos > 0 ? $"{servicioTraslado.iFallos} sin mover. " : "")@servicioTraslado.strError</p> }
+    <section class="tarjeta">
+        <h2>Tu biblioteca</h2>
+        <p>@strResumen</p>
+        <p class="suave">Esta es una copia más, no una copia de seguridad: guarda la carpeta también en otro disco.</p>
+    </section>
+</div>
+
+@code {
+    private bool bElegir;
+    private string strAviso = "";
+    private string strResumen = "";
+    private int iPendientes;
+    private Timer? reloj;
+    private bool bOcupado => servicioTraslado.bEnMarcha || servicioImportacion.bEnMarcha;
+
+    protected override void OnInitialized() => reloj = new Timer(_ => InvokeAsync(() => { FuncionCargar(); StateHasChanged(); }), null, 0, 2000);
+
+    private void FuncionCargar()
+    {
+        iPendientes = servicioTraslado.FuncionPendientes();
+        using AccesoBD accesoBD = new();
+        DataRow fila = accesoBD.ObtenerDataTable("select coalesce(sum(tipo = 'F'), 0) fotos, coalesce(sum(tipo = 'V' and es_movimiento = 0), 0) videos, coalesce(sum(bytes), 0) bytes, coalesce(sum(miniatura = 0), 0) miniaturas from fotos").Rows[0];
+        strResumen = $"{Convert.ToInt64(fila["fotos"]):N0} fotos y {Convert.ToInt64(fila["videos"]):N0} vídeos · {Convert.ToDouble(fila["bytes"]) / 1e9:N1} GB";
+        if (Convert.ToInt64(fila["miniaturas"]) > 0) strResumen += $" · preparando {Convert.ToInt64(fila["miniaturas"]):N0} miniaturas";
+    }
+
+    private void FuncionCambiar(string strRuta)
+    {
+        strAviso = "";
+        try { servicioAjustes.FuncionCambiarRuta(strRuta); bElegir = false; FuncionCargar(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { strAviso = $"No se puede usar esa carpeta: {ex.Message}"; }
+    }
+
+    public void Dispose() => reloj?.Dispose();
+}

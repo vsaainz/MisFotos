@@ -1,0 +1,42 @@
+@page "/albumes"
+@inject NavigationManager navegacion
+@inject ServicioFotos servicioFotos
+@inject IJSRuntime js
+
+<PageTitle>Álbumes - Mis Fotos</PageTitle>
+<div class="cabecera-vista">
+    <h1>Álbumes</h1>
+    <button class="boton" @onclick="FuncionCrear"><Icono Nombre="mas" /> Crear álbum</button>
+</div>
+<div class="albumes">
+    @foreach (DataRow fila in dtbAlbumes.Rows)
+    {
+        int iPortada = AccesoBD.FuncionLeerEntero(fila, "portada");
+        int iFotos = AccesoBD.FuncionLeerEntero(fila, "fotos");
+        <a href="album/@(fila["id"])" @key="@(fila["id"])">
+            <div class="portada">@if (iPortada > 0) { <img src="miniatura/@iPortada" loading="lazy" alt="" /> } else { <Icono Nombre="album" /> }</div>
+            <b>@fila["nombre"]</b>
+            <small>@iFotos @(iFotos == 1 ? "elemento" : "elementos")</small>
+        </a>
+    }
+</div>
+@if (dtbAlbumes.Rows.Count == 0) { <div class="vacio"><h2>Todavía no hay álbumes</h2><p>Al importar un Takeout salen aquí los que tenías en Google Fotos.</p></div> }
+
+@code {
+    private DataTable dtbAlbumes = new();
+
+    protected override void OnInitialized()
+    {
+        using AccesoBD accesoBD = new();
+        dtbAlbumes = accesoBD.ObtenerDataTable(@"select a.id, a.nombre, count(f.id) fotos, max(f.fecha) ultima,
+            cast(substring_index(group_concat(f.id order by f.fecha), ',', 1) as unsigned) portada
+            from albumes a left join album_fotos af on af.album_id = a.id left join fotos f on f.id = af.foto_id and f.papelera is null
+            group by a.id, a.nombre order by ultima desc");
+    }
+
+    private async Task FuncionCrear()
+    {
+        string? strNombre = await js.InvokeAsync<string?>("prompt", "Nombre del álbum nuevo", "");
+        if (!string.IsNullOrWhiteSpace(strNombre)) navegacion.NavigateTo($"album/{servicioFotos.FuncionCrearAlbum(strNombre)}");
+    }
+}

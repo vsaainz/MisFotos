@@ -1,0 +1,100 @@
+@page "/importar"
+@implements IDisposable
+@inject ServicioImportacion servicioImportacion
+@inject ServicioAjustes servicioAjustes
+
+<PageTitle>Importar - Mis Fotos</PageTitle>
+<div class="pagina">
+    <h1>Importar</h1>
+    @if (servicioImportacion.strFase.Length > 0)
+    {
+        <section class="tarjeta">
+            <h2>@servicioImportacion.strFase</h2>
+            @if (servicioImportacion.iTotal > 0)
+            {
+                <div class="medidor grande"><i style="width:@(iPorcentaje)%"></i></div>
+                <p><b>@servicioImportacion.iHechas.ToString("N0")</b> de @servicioImportacion.iTotal.ToString("N0") archivos · @((servicioImportacion.lBytes / 1e9).ToString("N1")) de @((servicioImportacion.lBytesTotal / 1e9).ToString("N1")) GB@(strQueda)</p>
+            }
+            <p class="suave">@servicioImportacion.iFichas.ToString("N0") fichas leídas · @servicioImportacion.iNuevas.ToString("N0") nuevas · @servicioImportacion.iRepetidas.ToString("N0") repetidas · @servicioImportacion.iSaltadas.ToString("N0") saltadas · @servicioImportacion.iFallos.ToString("N0") con error</p>
+            @if (servicioImportacion.strError.Length > 0) { <p class="error">@servicioImportacion.strError</p> }
+            @if (!servicioImportacion.colaFallos.IsEmpty)
+            {
+                <details><summary>Ver los errores</summary><ul class="fallos">@foreach (string strFallo in servicioImportacion.colaFallos) { <li>@strFallo</li> }</ul></details>
+            }
+            @if (servicioImportacion.bEnMarcha) { <button class="boton" @onclick="servicioImportacion.FuncionParar">Parar</button> <span class="suave">Puedes seguir otro día: lo ya importado no se repite.</span> }
+        </section>
+    }
+    @if (!servicioImportacion.bEnMarcha)
+    {
+        <section class="tarjeta">
+            <h2>Qué quieres importar</h2>
+            <p class="suave">Las fotos se copian a <b>@servicioAjustes.strRutaActual</b>. Los originales y los ZIP no se tocan, y no hace falta descomprimirlos. Marca todos los trozos de una misma exportación: la fecha de una foto puede venir en otro ZIP.</p>
+            @foreach (string strOrigen in lstOrigenes)
+            {
+                <label class="origen" @key="strOrigen">
+                    <input type="checkbox" checked="@lstMarcados.Contains(strOrigen)" @onchange="e => FuncionMarcar(strOrigen, e.Value is true)" />
+                    <span>@strOrigen</span><small>@FuncionTamano(strOrigen)</small>
+                </label>
+            }
+            <div class="fila">
+                <button class="boton" @onclick="FuncionBuscar">Buscar Takeouts en este PC</button>
+                <button class="boton" @onclick="() => bExplorar = !bExplorar">Añadir carpeta o ZIP</button>
+                <button class="boton principal" disabled="@(lstMarcados.Count == 0)" @onclick="FuncionEmpezar">Importar @(lstMarcados.Count > 0 ? $"({lstMarcados.Count})" : "")</button>
+            </div>
+            @if (strAviso.Length > 0) { <p class="error">@strAviso</p> }
+            @if (bExplorar) { <SelectorCarpeta VerZip="true" TextoBoton="Añadir esta carpeta" AlElegir="FuncionAnadir" /> }
+        </section>
+    }
+</div>
+
+@code {
+    private List<string> lstOrigenes = new();
+    private readonly HashSet<string> lstMarcados = new();
+    private bool bExplorar;
+    private string strAviso = "";
+    private int iPorcentaje;
+    private string strQueda = "";
+    private Timer? reloj;
+
+    protected override void OnInitialized() => reloj = new Timer(_ => InvokeAsync(() => { FuncionCalcular(); StateHasChanged(); }), null, 0, 1000);
+
+    // Comentario: Tiempo que queda según los GB copiados hasta ahora.
+    private void FuncionCalcular()
+    {
+        double dParte = servicioImportacion.lBytesTotal == 0 ? 0 : (double)servicioImportacion.lBytes / servicioImportacion.lBytesTotal;
+        iPorcentaje = (int)(dParte * 100);
+        strQueda = "";
+        if (!servicioImportacion.bEnMarcha || dParte < 0.01) return;
+        TimeSpan queda = (DateTime.Now - servicioImportacion.dtInicio) / dParte * (1 - dParte);
+        strQueda = queda.TotalMinutes < 2 ? " · queda muy poco" : queda.TotalHours < 1 ? $" · quedan unos {queda.TotalMinutes:0} min" : $" · quedan unas {queda.TotalHours:0.#} h";
+    }
+
+    private void FuncionBuscar()
+    {
+        foreach (string strOrigen in ServicioImportacion.FuncionBuscarTakeouts())
+            if (!lstOrigenes.Contains(strOrigen)) { lstOrigenes.Add(strOrigen); lstMarcados.Add(strOrigen); }
+        strAviso = lstOrigenes.Count == 0 ? "No he encontrado ninguno. Añádelo a mano." : "";
+    }
+
+    private void FuncionAnadir(string strRuta)
+    {
+        if (!lstOrigenes.Contains(strRuta)) lstOrigenes.Add(strRuta);
+        lstMarcados.Add(strRuta);
+    }
+
+    private void FuncionMarcar(string strOrigen, bool bMarcado)
+    {
+        if (bMarcado) lstMarcados.Add(strOrigen); else lstMarcados.Remove(strOrigen);
+    }
+
+    private void FuncionEmpezar()
+    {
+        bExplorar = false; strAviso = "";
+        try { servicioImportacion.FuncionEmpezar(lstOrigenes.Where(lstMarcados.Contains).ToList()); }
+        catch (InvalidOperationException ex) { strAviso = ex.Message; }
+    }
+
+    private static string FuncionTamano(string strRuta) => File.Exists(strRuta) ? $"{new FileInfo(strRuta).Length / 1e9:N1} GB" : "carpeta";
+
+    public void Dispose() => reloj?.Dispose();
+}

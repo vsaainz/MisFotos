@@ -1,0 +1,92 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager navegacion
+@inject ServicioAjustes servicioAjustes
+
+@* Comentario: Barra de arriba con el buscador y menú a la izquierda, como en Google Fotos. *@
+<header class="barra">
+    <a class="marca" href=""><img class="logo-google" src="favicon.svg" alt="" /><i class="logo-icloud"><Icono Nombre="nube" /></i><span>Mis <b>Fotos</b></span></a>
+    <form class="buscador" @onsubmit="FuncionBuscar" @onsubmit:preventDefault>
+        <button type="submit" title="Buscar"><Icono Nombre="buscar" /></button>
+        <input @bind="strBusqueda" placeholder="Busca por fecha, álbum o nombre: «agosto 2022», «Estocolmo»..." aria-label="Buscar en tus fotos" />
+    </form>
+    @* Comentario: Cambia el aspecto de toda la app. Se recuerda en este navegador. *@
+    <div class="selector" role="group" aria-label="Aspecto">
+        <button type="button" class="google" title="Aspecto de Google Fotos" onclick="galeria.cambiarEstilo('google')">Google</button>
+        <button type="button" class="icloud" title="Aspecto de iCloud" onclick="galeria.cambiarEstilo('icloud')">iCloud</button>
+    </div>
+    <div class="acciones">
+        <button class="redondo con-texto" onclick="galeria.elegirArchivos()" title="Subir fotos y vídeos"><Icono Nombre="subir" /><span>Subir</span></button>
+        <a class="redondo" href="ajustes" title="Ajustes"><Icono Nombre="ajustes" /></a>
+    </div>
+</header>
+
+<nav class="menu">
+    <NavLink href="" Match="NavLinkMatch.All"><Icono Nombre="fotos" /><span>Fotos</span></NavLink>
+    <h6>Biblioteca</h6>
+    <NavLink href="albumes"><Icono Nombre="album" /><span>Álbumes</span></NavLink>
+    <NavLink href="favoritas"><i class="ico-google"><Icono Nombre="favorita" /></i><i class="ico-icloud"><Icono Nombre="corazon" /></i><span>Favoritas</span></NavLink>
+    <NavLink href="videos"><Icono Nombre="video" /><span>Vídeos</span></NavLink>
+    <NavLink href="mapa"><Icono Nombre="mapa" /><span>Mapa</span></NavLink>
+    <NavLink href="archivo"><Icono Nombre="archivo" /><span>Archivo</span></NavLink>
+    <NavLink href="papelera"><Icono Nombre="papelera" /><span>Papelera</span></NavLink>
+    <h6>Organizar</h6>
+    <NavLink href="importar"><Icono Nombre="importar" /><span>Importar</span></NavLink>
+    <NavLink href="revisar"><Icono Nombre="revisar" /><span>Revisar fechas</span></NavLink>
+    <div class="espacio" title="@strDetalle">
+        @if (strAviso.Length > 0) { <small>@strAviso</small> }
+        else
+        {
+            @* Comentario: Azul, lo que ocupan las fotos; gris, lo demás del disco. *@
+            <div class="medidor"><i style="width:@(iFotos)%"></i><i class="resto" style="width:@(iResto)%"></i></div>
+            <p><b>@strUsados</b> <em>usados</em></p>
+            <p><b>@strLibres</b> <em>libres</em></p>
+        }
+    </div>
+</nav>
+
+<main class="contenido">@Body</main>
+
+<div id="blazor-error-ui" data-nosnippet>
+    Ha ocurrido un error. <a href="." class="reload">Recargar</a>
+    <span class="dismiss">✕</span>
+</div>
+
+@code {
+    private string strBusqueda = "";
+    private string strUsados = "", strLibres = "", strDetalle = "", strAviso = "";
+    private int iFotos, iResto;
+    private Timer? reloj;
+
+    // Comentario: Se refresca solo cada medio minuto, para verlo subir mientras se importa.
+    protected override void OnInitialized() => reloj = new Timer(_ => InvokeAsync(() => { FuncionEspacio(); StateHasChanged(); }), null, 0, 30000);
+
+    private void FuncionEspacio()
+    {
+        try
+        {
+            string strRuta = servicioAjustes.strRutaActual;
+            DriveInfo disco = new(Path.GetPathRoot(strRuta)!);
+            using AccesoBD accesoBD = new();
+            long lFotos = Convert.ToInt64(accesoBD.ObtenerValor($"select coalesce(sum(bytes), 0) from fotos where ruta_id = {servicioAjustes.iRutaActual}"));
+            long lOcupado = disco.TotalSize - disco.TotalFreeSpace;
+            iFotos = (int)Math.Ceiling(100.0 * lFotos / disco.TotalSize);
+            iResto = (int)(100.0 * Math.Max(0, lOcupado - lFotos) / disco.TotalSize);
+            strUsados = FuncionGigas(lFotos);
+            strLibres = FuncionGigas(disco.AvailableFreeSpace);
+            strDetalle = $"Tus fotos en {strRuta}: {strUsados} · Libres en el disco {disco.Name.TrimEnd('\\')}: {strLibres} de {FuncionGigas(disco.TotalSize)}";
+            strAviso = "";
+        }
+        catch (IOException) { strAviso = "El disco de las fotos no está conectado"; }
+    }
+
+    // Comentario: Mismas unidades que el Explorador de Windows (1 GB = 1024 MB).
+    private static string FuncionGigas(long lBytes) => $"{lBytes / Math.Pow(1024, 3):N0} GB";
+
+    public void Dispose() => reloj?.Dispose();
+
+    private void FuncionBuscar()
+    {
+        if (strBusqueda.Trim().Length > 0) navegacion.NavigateTo($"buscar?q={Uri.EscapeDataString(strBusqueda.Trim())}");
+    }
+}

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Mis Fotos</title>
+    <BasePath />
+    <ResourcePreloader />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    @* Comentario: Leaflet, la librería del mapa, guardada en la propia app. *@
+    <link rel="stylesheet" href="@Assets["leaflet/leaflet.css"]" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <ImportMap />
+    @* Comentario: El aspecto elegido se pone antes de pintar nada, para que no parpadee. *@
+    <script>document.documentElement.dataset.estilo = localStorage.getItem("estilo") === "icloud" ? "icloud" : "google";</script>
+    <HeadOutlet @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+</head>
+
+<body>
+    <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+    <ReconnectModal />
+    <script src="@Assets["leaflet/leaflet.js"]"></script>
+    <script src="@Assets["galeria.js"]"></script>
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>

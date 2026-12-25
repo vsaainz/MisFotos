@@ -1,0 +1,30 @@
+# Compilación
+bin/
+obj/
+.vs/
+*.user
+
+# Clave de la base de datos (usar appsettings.ejemplo.json como plantilla)
+appsettings.json
+appsettings.*.json
+!appsettings.ejemplo.json
+
+# Datos: base de datos, fotos, vídeos y Takeouts
+mysql3310/
+.miniaturas/
+.temporal/
+*.log
+*.zip
+*.sql.gz
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[hH][eE][iI][cC]
+*.[dD][nN][gG]
+*.[gG][iI][fF]
+*.[wW][eE][bB][pP]
+*.[mM][pP]4
+*.[mM][oO][vV]
+*.[aA][vV][iI]
+*.[pP][nN][gG]
+!MisFotos/wwwroot/leaflet/**/*.png
+!docs/img/*.png

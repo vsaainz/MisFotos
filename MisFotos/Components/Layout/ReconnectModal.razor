@@ -1,0 +1,31 @@
+﻿<script type="module" src="@Assets["Components/Layout/ReconnectModal.razor.js"]"></script>
+
+<dialog id="components-reconnect-modal" data-nosnippet>
+    <div class="components-reconnect-container">
+        <div class="components-rejoining-animation" aria-hidden="true">
+            <div></div>
+            <div></div>
+        </div>
+        <p class="components-reconnect-first-attempt-visible">
+            Conectando con Mis Fotos...
+        </p>
+        <p class="components-reconnect-repeated-attempt-visible">
+            No conecta. Nuevo intento en <span id="components-seconds-to-next-attempt"></span> segundos.
+        </p>
+        <p class="components-reconnect-failed-visible">
+            No hay conexión.<br />Comprueba que Mis Fotos está en marcha y recarga la página.
+        </p>
+        <button id="components-reconnect-button" class="components-reconnect-failed-visible">
+            Reintentar
+        </button>
+        <p class="components-pause-visible">
+            La sesión está en pausa.
+        </p>
+        <p class="components-resume-failed-visible">
+            No se ha podido continuar.<br />Recarga la página.
+        </p>
+        <button id="components-resume-button" class="components-pause-visible components-resume-failed-visible">
+            Continuar
+        </button>
+    </div>
+</dialog>

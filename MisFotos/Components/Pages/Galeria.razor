@@ -1,0 +1,117 @@
+@page "/"
+@page "/favoritas"
+@page "/videos"
+@page "/mapa"
+@page "/archivo"
+@page "/papelera"
+@page "/revisar"
+@page "/buscar"
+@page "/album/{IdAlbum:int}"
+@implements IAsyncDisposable
+@inject NavigationManager navegacion
+@inject IJSRuntime js
+
+@* Comentario: La cuadrícula, el visor y la selección los dibuja wwwroot/galeria.js: con decenas de miles de fotos tiene que ir suelto. *@
+<PageTitle>@strTitulo - Mis Fotos</PageTitle>
+@if (strVista != "fotos" && strVista != "mapa")
+{
+    <div class="cabecera-vista">
+        <h1>@strTitulo</h1>
+        @if (strVista == "papelera") { <p>Lo que mandas aquí no se borra solo. Para borrarlo del disco, selecciónalo y pulsa «Eliminar para siempre».</p> }
+        @if (strVista == "archivo") { <p>Estas fotos no salen en «Fotos», pero siguen en sus álbumes y en las búsquedas.</p> }
+        @if (strVista == "revisar") { <p>No traían fecha. Selecciónalas y pulsa «Cambiar fecha» para ponerlas en su sitio.</p> }
+        @if (strVista == "album")
+        {
+            <div class="fila">
+                <button class="boton" @onclick="FuncionRenombrar">Cambiar nombre</button>
+                <button class="boton" @onclick="FuncionBorrarAlbum">Eliminar álbum</button>
+            </div>
+        }
+    </div>
+}
+<div id="galeria" @key="strClave"></div>
+
+@code {
+    [Parameter] public int IdAlbum { get; set; }
+
+    private string strVista = "fotos";
+    private string strTitulo = "Fotos";
+    private string strClave = "";
+    private string strPintada = "";
+    private string strBusqueda = "";
+    private int iAlbum;
+
+    private static readonly string[] arrVistas = { "", "favoritas", "videos", "mapa", "archivo", "papelera", "revisar", "buscar", "album" };
+
+    // Comentario: Todas estas pestañas son la misma página. Al pasar de una a otra Blazor no la vuelve a pintar
+    // (no cambia ningún parámetro), así que hay que estar atento a la dirección.
+    protected override void OnInitialized() => navegacion.LocationChanged += FuncionCambioDireccion;
+
+    private void FuncionCambioDireccion(object? oOrigen, LocationChangedEventArgs datos) => _ = InvokeAsync(() =>
+    {
+        FuncionLeerDireccion();
+        StateHasChanged();
+    });
+
+    protected override void OnParametersSet() => FuncionLeerDireccion();
+
+    // Comentario: Vista, álbum y búsqueda salen siempre de la dirección. Si es de otra página, no se toca nada.
+    private void FuncionLeerDireccion()
+    {
+        Uri uri = new(navegacion.Uri);
+        string[] arrPartes = navegacion.ToBaseRelativePath(navegacion.Uri).Split('?', '#')[0].Split('/');
+        if (!arrVistas.Contains(arrPartes[0])) return;
+        strVista = arrPartes[0].Length == 0 ? "fotos" : arrPartes[0];
+        iAlbum = strVista == "album" && arrPartes.Length > 1 && int.TryParse(arrPartes[1], out int iLeido) ? iLeido : 0;
+        strBusqueda = strVista == "buscar" ? System.Web.HttpUtility.ParseQueryString(uri.Query)["q"] ?? "" : "";
+        strTitulo = strVista switch
+        {
+            "favoritas" => "Favoritas", "videos" => "Vídeos", "mapa" => "Mapa", "archivo" => "Archivo", "papelera" => "Papelera",
+            "revisar" => "Revisar fechas", "buscar" => $"Resultados de «{strBusqueda}»", "album" => FuncionNombreAlbum(), _ => "Fotos"
+        };
+        strClave = $"{strVista}|{iAlbum}|{strBusqueda}";
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (strPintada == strClave) return;
+        strPintada = strClave;
+        await js.InvokeVoidAsync("galeria.iniciar", strVista, iAlbum, strBusqueda);
+    }
+
+    private string FuncionNombreAlbum()
+    {
+        using AccesoBD accesoBD = new();
+        return Convert.ToString(accesoBD.ObtenerValor($"select nombre from albumes where id = {iAlbum}")) ?? "Álbum";
+    }
+
+    private async Task FuncionRenombrar()
+    {
+        string? strNuevo = await js.InvokeAsync<string?>("prompt", "Nombre del álbum", strTitulo);
+        if (string.IsNullOrWhiteSpace(strNuevo) || strNuevo == strTitulo) return;
+        using AccesoBD accesoBD = new();
+        string strSeguro = AccesoBD.FuncionEscapar(strNuevo.Trim());
+        if (accesoBD.ObtenerValor($"select 1 from albumes where nombre = '{strSeguro}' and id <> {iAlbum}") != null)
+        {
+            await js.InvokeVoidAsync("galeria.aviso", "Ya hay otro álbum con ese nombre.");
+            return;
+        }
+        accesoBD.EjecutarSQL($"update albumes set nombre = '{strSeguro}' where id = {iAlbum}");
+        strTitulo = strNuevo.Trim();
+    }
+
+    private async Task FuncionBorrarAlbum()
+    {
+        if (!await js.InvokeAsync<bool>("confirm", $"¿Eliminar el álbum «{strTitulo}»? Las fotos no se borran.")) return;
+        using AccesoBD accesoBD = new();
+        accesoBD.EjecutarSQL($"delete from album_fotos where album_id = {iAlbum}");
+        accesoBD.EjecutarSQL($"delete from albumes where id = {iAlbum}");
+        navegacion.NavigateTo("albumes");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        navegacion.LocationChanged -= FuncionCambioDireccion;
+        try { await js.InvokeVoidAsync("galeria.cerrar"); } catch (JSDisconnectedException) { }
+    }
+}

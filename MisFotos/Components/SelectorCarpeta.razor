@@ -1,0 +1,64 @@
+@* Comentario: Explorador sencillo de las carpetas de este PC. *@
+<div class="explorador">
+    <div class="ruta">
+        <button class="redondo" type="button" title="Subir un nivel" disabled="@(strActual.Length == 0)" @onclick="FuncionSubir"><Icono Nombre="atras" /></button>
+        <input value="@strActual" @onchange="e => FuncionIr(Convert.ToString(e.Value) ?? string.Empty)" placeholder="Este equipo" aria-label="Ruta" />
+    </div>
+    <ul>
+        @foreach (string strCarpeta in lstCarpetas)
+        {
+            <li><button type="button" @onclick="() => FuncionIr(strCarpeta)"><Icono Nombre="carpeta" /> @FuncionCorto(strCarpeta)</button></li>
+        }
+        @foreach (string strZip in lstZip)
+        {
+            <li><button type="button" @onclick="() => AlElegir.InvokeAsync(strZip)"><Icono Nombre="importar" /> @FuncionCorto(strZip)</button></li>
+        }
+    </ul>
+    @if (strError.Length > 0) { <p class="error">@strError</p> }
+    <div class="fila">
+        @if (PermitirCrear && strActual.Length > 0)
+        {
+            <input class="campo" @bind="strNueva" placeholder="Carpeta nueva aquí (opcional)" />
+        }
+        <button class="boton principal" type="button" disabled="@(strActual.Length == 0)" @onclick="FuncionElegir">@TextoBoton</button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public EventCallback<string> AlElegir { get; set; }
+    [Parameter] public string TextoBoton { get; set; } = "Elegir esta carpeta";
+    [Parameter] public bool VerZip { get; set; }
+    [Parameter] public bool PermitirCrear { get; set; }
+
+    private string strActual = "";
+    private string strNueva = "";
+    private string strError = "";
+    private List<string> lstCarpetas = new();
+    private List<string> lstZip = new();
+
+    protected override void OnInitialized() => FuncionIr("");
+
+    private static string FuncionCorto(string strRuta) => Path.GetFileName(strRuta).Length > 0 ? Path.GetFileName(strRuta) : strRuta;
+
+    private void FuncionSubir() => FuncionIr(Path.GetDirectoryName(strActual) ?? "");
+
+    private void FuncionIr(string strRuta)
+    {
+        strError = "";
+        strRuta = strRuta.Trim().Trim('"');
+        try
+        {
+            if (strRuta.Length == 0) { lstCarpetas = DriveInfo.GetDrives().Where(d => d.IsReady).Select(d => d.Name).ToList(); lstZip = new(); }
+            else
+            {
+                EnumerationOptions opciones = new() { IgnoreInaccessible = true };
+                lstCarpetas = Directory.EnumerateDirectories(strRuta, "*", opciones).Order().ToList();
+                lstZip = VerZip ? Directory.EnumerateFiles(strRuta, "*.zip", opciones).Order().ToList() : new();
+            }
+            strActual = strRuta;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { strError = ex.Message; }
+    }
+
+    private Task FuncionElegir() => AlElegir.InvokeAsync(strNueva.Trim().Length > 0 ? Path.Combine(strActual, strNueva.Trim()) : strActual);
+}

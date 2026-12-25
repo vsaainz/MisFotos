@@ -1,0 +1,279 @@
+/* Mis Fotos: aspecto de Google Fotos, en claro y en oscuro según Windows. */
+:root {
+    --fondo: #fff; --texto: #1f1f1f; --suave: #5f6368; --borde: #dadce0; --buscador: #f1f3f4; --hueco: #e8eaed;
+    --azul: #0b57d0; --azul-claro: #e8f0fe; --menu-texto: #444746; --tarjeta: #fff; --rojo: #b3261e; --barra: 64px; --menu: 256px;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --fondo: #131314; --texto: #e3e3e3; --suave: #9aa0a6; --borde: #3c4043; --buscador: #282a2c; --hueco: #282a2c;
+        --azul: #a8c7fa; --azul-claro: #004a77; --menu-texto: #c4c7c5; --tarjeta: #1e1f20; --rojo: #f2b8b5;
+    }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--fondo); color: var(--texto); font: 14px/1.45 "Google Sans Text", "Google Sans", Roboto, "Segoe UI", Arial, sans-serif; }
+html:has(#galeria) { scrollbar-width: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+button:disabled { opacity: .5; cursor: default; }
+a { color: var(--azul); }
+h1, h2, .marca { font-family: "Google Sans", "Product Sans", Roboto, "Segoe UI", Arial, sans-serif; font-weight: 400; }
+:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+
+/* Barra de arriba */
+.barra { position: fixed; inset: 0 0 auto 0; height: var(--barra); display: flex; align-items: center; gap: 16px; padding: 0 16px; background: var(--fondo); z-index: 20; }
+.marca { display: flex; align-items: center; gap: 8px; width: calc(var(--menu) - 24px); font-size: 22px; color: var(--suave); text-decoration: none; }
+.marca b { font-weight: 400; }
+.marca img { width: 40px; height: 40px; }
+.buscador { flex: 1; max-width: 720px; height: 48px; display: flex; align-items: center; background: var(--buscador); border-radius: 24px; padding: 0 8px; }
+.buscador:focus-within { background: var(--tarjeta); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+.buscador button { padding: 8px; display: flex; color: var(--suave); border-radius: 50%; }
+.buscador input { flex: 1; min-width: 0; border: 0; background: none; outline: 0; font-size: 16px; padding: 0 8px; }
+.acciones { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.redondo { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 40px; height: 40px; padding: 0 8px; border-radius: 20px; color: var(--suave); text-decoration: none; }
+.redondo:hover { background: rgba(128, 134, 139, .18); }
+.con-texto { padding: 0 14px; font-weight: 500; }
+
+/* Menú de la izquierda */
+.menu { position: fixed; top: var(--barra); bottom: 0; left: 0; width: var(--menu); padding: 8px 0; overflow-y: auto; display: flex; flex-direction: column; z-index: 10; background: var(--fondo); }
+.menu a { display: flex; align-items: center; gap: 18px; height: 48px; flex: none; padding: 0 24px; margin-right: 8px; border-radius: 0 24px 24px 0; color: var(--menu-texto); text-decoration: none; font-weight: 500; }
+.menu a:hover { background: rgba(128, 134, 139, .12); }
+.menu a.active { background: var(--azul-claro); color: var(--azul); }
+.menu h6 { margin: 14px 24px 6px; font-size: 11px; font-weight: 500; color: var(--suave); }
+.espacio { margin: auto 24px 12px; padding-top: 20px; color: var(--suave); }
+.medidor { height: 4px; border-radius: 4px; background: var(--hueco); overflow: hidden; margin-bottom: 8px; }
+.medidor.grande { height: 8px; }
+.espacio .medidor { display: flex; }
+.espacio .medidor .resto { background: var(--suave); opacity: .6; }
+.espacio p { margin: 0; font-size: 13px; }
+.espacio b { color: var(--texto); font-weight: 500; }
+.espacio em { font-style: normal; }
+.medidor i { display: block; height: 100%; background: var(--azul); }
+
+.contenido { margin-left: var(--menu); padding-top: var(--barra); min-height: 100vh; }
+.cabecera-vista { padding: 16px 56px 0 8px; }
+.cabecera-vista h1, .pagina h1 { font-size: 28px; margin: 0 0 8px; }
+.cabecera-vista p { margin: 0 0 8px; color: var(--suave); }
+.fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.boton { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 18px; border: 1px solid var(--borde); border-radius: 20px; color: var(--azul); font-weight: 500; background: none; }
+.boton:hover:enabled { background: rgba(128, 134, 139, .12); }
+.boton.principal { background: var(--azul); border-color: var(--azul); color: var(--fondo); }
+.boton svg { width: 20px; height: 20px; }
+
+/* Cuadrícula */
+#galeria { position: relative; margin: 0 56px 0 8px; user-select: none; }
+.dia { position: absolute; height: 48px; display: flex; align-items: center; gap: 6px; font-weight: 500; white-space: nowrap; overflow: hidden; }
+.dia button { width: 0; padding: 0; opacity: 0; overflow: hidden; transition: width .12s; display: flex; color: var(--suave); flex: none; }
+.dia:hover button, .dia.elegido button, .seleccionando .dia button { width: 24px; opacity: 1; }
+.dia.elegido button { color: var(--azul); }
+.foto { position: absolute; background: var(--hueco); overflow: hidden; cursor: pointer; }
+.foto img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .12s; }
+.foto::before { content: ""; position: absolute; inset: 0 0 auto; height: 48px; background: linear-gradient(rgba(0, 0, 0, .35), transparent); opacity: 0; z-index: 1; pointer-events: none; }
+.foto:hover::before { opacity: 1; }
+.foto .marcar { position: absolute; top: 6px; left: 6px; width: 24px; height: 24px; padding: 0; color: rgba(255, 255, 255, .8); opacity: 0; z-index: 2; }
+.foto:hover .marcar, .seleccionando .foto .marcar { opacity: 1; }
+.foto .marcar:hover { color: #fff; }
+.foto.elegida { background: var(--azul-claro); }
+.foto.elegida img { transform: scale(.82); }
+.foto.elegida .marcar { color: var(--azul); opacity: 1; }
+.foto .etiqueta { position: absolute; top: 8px; right: 8px; display: flex; align-items: center; gap: 4px; color: #fff; font-size: 12px; font-weight: 500; text-shadow: 0 0 4px rgba(0, 0, 0, .7); z-index: 2; pointer-events: none; }
+.foto .estrella { position: absolute; left: 8px; bottom: 6px; color: #fff; filter: drop-shadow(0 0 2px rgba(0, 0, 0, .7)); z-index: 2; pointer-events: none; }
+.foto svg { width: 22px; height: 22px; }
+.vacio { text-align: center; padding: 14vh 24px; color: var(--suave); }
+.vacio h2 { color: var(--texto); }
+
+/* Barra de años de la derecha */
+#regla { position: fixed; top: calc(var(--barra) + 8px); bottom: 8px; right: 0; width: 52px; z-index: 12; cursor: pointer; touch-action: none; }
+#regla span { position: absolute; right: 12px; transform: translateY(-50%); font-size: 12px; font-weight: 500; color: var(--suave); background: var(--fondo); padding: 1px 4px; border-radius: 8px; pointer-events: none; }
+#regla i { position: absolute; right: 12px; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; background: var(--borde); pointer-events: none; }
+#regla .marcador { position: absolute; right: 0; width: 40px; height: 2px; background: var(--azul); pointer-events: none; }
+#regla .globo { position: absolute; right: 48px; transform: translateY(-50%); padding: 8px 14px; background: var(--tarjeta); border-radius: 6px; box-shadow: 0 1px 6px rgba(0, 0, 0, .35); font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; }
+#regla:hover .globo, #regla.arrastrando .globo { opacity: 1; }
+
+/* Barra de selección */
+#seleccion { position: fixed; inset: 0 0 auto 0; height: var(--barra); display: flex; align-items: center; gap: 4px; padding: 0 16px; background: var(--fondo); box-shadow: 0 1px 4px rgba(0, 0, 0, .25); z-index: 30; }
+#seleccion b { font-size: 18px; font-weight: 400; margin: 0 auto 0 12px; }
+#seleccion .redondo { color: var(--texto); }
+
+/* Visor */
+#visor { position: fixed; inset: 0; background: #000; color: #fff; z-index: 40; display: flex; }
+#visor .lienzo { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+#visor .lienzo > img, #visor .lienzo > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+#visor .lienzo > img.ampliada { cursor: grab; }
+#visor .arriba { position: absolute; inset: 0 0 auto 0; height: 64px; display: flex; align-items: center; gap: 4px; padding: 0 12px; background: linear-gradient(rgba(0, 0, 0, .55), transparent); z-index: 3; }
+#visor .arriba .hueco { flex: 1; }
+#visor .redondo { color: #fff; }
+#visor .redondo:hover { background: rgba(255, 255, 255, .18); }
+#visor .lado { position: absolute; top: 64px; bottom: 90px; width: 18%; min-width: 64px; z-index: 2; display: flex; align-items: center; padding: 0 16px; opacity: 0; }
+#visor .lado:hover, #visor .lado:focus-visible { opacity: 1; }
+#visor .lado.der { right: 0; justify-content: flex-end; }
+#visor .lado svg { width: 56px; height: 56px; padding: 14px; border-radius: 50%; background: rgba(32, 33, 36, .7); }
+#visor .mensaje { position: absolute; inset: auto 0 14%; text-align: center; z-index: 3; }
+#visor .mensaje .boton { color: #fff; }
+#visor aside { width: 360px; flex: none; background: var(--fondo); color: var(--texto); padding: 20px 24px; overflow-y: auto; }
+#visor aside h2 { font-size: 18px; margin: 0 0 16px; }
+#visor aside dt { font-size: 11px; font-weight: 500; color: var(--suave); margin-top: 18px; }
+#visor aside dd { margin: 4px 0 0; overflow-wrap: anywhere; user-select: text; }
+#visor .mapa { display: block; width: 100%; height: 240px; margin-bottom: 8px; border-radius: 12px; background: var(--hueco); isolation: isolate; }
+
+/* Mapa */
+#galeria.mapa-grande { height: calc(100vh - var(--barra)); margin: 0; isolation: isolate; background: var(--hueco); }
+#grupo { position: fixed; top: var(--barra); right: 0; bottom: 0; width: min(440px, 50vw); display: flex; flex-direction: column; background: var(--fondo); box-shadow: -2px 0 10px rgba(0, 0, 0, .35); z-index: 15; }
+#grupo header { display: flex; align-items: center; gap: 4px; padding: 12px 12px 8px 16px; }
+#grupo header div { flex: 1; }
+#grupo h2 { font-size: 20px; margin: 0; }
+#grupo small { color: var(--suave); }
+#grupo .lista { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); grid-auto-rows: max-content; gap: 4px; align-content: start; padding: 0 16px 24px; }
+#grupo h3 { grid-column: 1 / -1; margin: 14px 0 4px; font-size: 14px; font-weight: 500; }
+#grupo .mini { position: relative; display: block; padding: 0; background: var(--hueco); overflow: hidden; }
+#grupo .mini img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; display: block; }
+#grupo .mini:hover img { opacity: .85; }
+#grupo .mini span { position: absolute; top: 6px; right: 6px; display: flex; align-items: center; gap: 3px; color: #fff; font-size: 12px; font-weight: 500; text-shadow: 0 0 4px rgba(0, 0, 0, .8); }
+#grupo .mini svg { width: 18px; height: 18px; }
+@media (max-width: 700px) { #grupo { top: 45vh; width: 100%; } }
+.leaflet-container { font: inherit; }
+.chincheta { color: #ea4335; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
+.chincheta svg { width: 40px; height: 40px; }
+.grupo { border: 3px solid #fff; border-radius: 12px; background: var(--hueco); box-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
+.grupo img { width: 100%; height: 100%; object-fit: cover; border-radius: 9px; display: block; }
+.grupo b { position: absolute; top: -10px; right: -10px; min-width: 24px; padding: 2px 7px; border-radius: 12px; background: #0b57d0; color: #fff; font-size: 12px; font-weight: 500; text-align: center; }
+.grupo:hover { z-index: 9999 !important; }
+@media (prefers-color-scheme: dark) { .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.9); } }
+
+/* Ventanas, avisos y subida */
+dialog.ventana { border: 0; border-radius: 16px; padding: 24px; width: min(420px, 92vw); background: var(--tarjeta); color: var(--texto); box-shadow: 0 8px 30px rgba(0, 0, 0, .4); }
+dialog.ventana::backdrop { background: rgba(0, 0, 0, .5); }
+dialog.ventana h2 { margin: 0 0 12px; font-size: 22px; }
+dialog.ventana .lista { max-height: 45vh; overflow-y: auto; margin: 0 -12px; }
+dialog.ventana .lista button { display: block; width: 100%; text-align: left; padding: 11px 12px; border-radius: 8px; }
+dialog.ventana .lista button:hover { background: rgba(128, 134, 139, .15); }
+.campo, dialog.ventana input { flex: 1; width: 100%; min-width: 180px; height: 40px; padding: 0 12px; border: 1px solid var(--borde); border-radius: 8px; background: none; }
+dialog.ventana .fila { justify-content: flex-end; }
+#aviso { position: fixed; left: 24px; bottom: 24px; padding: 14px 24px; border-radius: 6px; background: #323232; color: #fff; z-index: 60; box-shadow: 0 2px 8px rgba(0, 0, 0, .4); max-width: 80vw; }
+#aviso button { color: #a8c7fa; font-weight: 500; margin-left: 20px; }
+#subida { position: fixed; right: 72px; bottom: 24px; width: 320px; padding: 16px; border-radius: 12px; background: var(--tarjeta); box-shadow: 0 2px 12px rgba(0, 0, 0, .35); z-index: 35; }
+#subida p { margin: 0 0 10px; }
+body.soltando::after { content: "Suelta aquí tus fotos para añadirlas"; position: fixed; inset: 12px; border: 3px dashed var(--azul); border-radius: 20px; background: rgba(11, 87, 208, .18); backdrop-filter: blur(3px); display: grid; place-items: center; font-size: 28px; z-index: 50; pointer-events: none; }
+
+/* Álbumes y páginas */
+.albumes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 24px; padding: 20px 32px 40px 8px; }
+.albumes a { color: inherit; text-decoration: none; display: flex; flex-direction: column; min-width: 0; }
+.albumes b { font-weight: 500; margin-top: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.albumes small, .suave { color: var(--suave); }
+.portada { aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--hueco); display: grid; place-items: center; color: var(--suave); }
+.portada img { width: 100%; height: 100%; object-fit: cover; }
+.pagina { max-width: 860px; padding: 16px 32px 60px 8px; }
+.tarjeta { border: 1px solid var(--borde); border-radius: 16px; padding: 20px 24px; margin: 16px 0; background: var(--tarjeta); }
+.tarjeta h2 { font-size: 20px; margin: 0 0 10px; }
+.ruta-actual { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+.origen { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--borde); }
+.origen span { flex: 1; overflow-wrap: anywhere; }
+.origen input { width: 18px; height: 18px; accent-color: var(--azul); }
+.error { color: var(--rojo); }
+.fallos { max-height: 240px; overflow: auto; font-size: 12px; }
+.explorador { border: 1px solid var(--borde); border-radius: 12px; padding: 12px; margin-top: 14px; }
+.explorador .ruta { display: flex; gap: 8px; }
+.explorador .ruta input { flex: 1; min-width: 0; border: 0; background: var(--buscador); border-radius: 20px; padding: 0 16px; }
+.explorador ul { list-style: none; margin: 10px 0; padding: 0; height: 260px; overflow-y: auto; }
+.explorador li button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 10px; text-align: left; border-radius: 8px; }
+.explorador li button:hover { background: rgba(128, 134, 139, .15); }
+.explorador li svg { color: var(--suave); flex: none; }
+#blazor-error-ui { display: none; position: fixed; inset: auto 0 0 0; background: #fdd663; color: #202124; padding: 12px 20px; z-index: 100; }
+#blazor-error-ui .dismiss { float: right; cursor: pointer; }
+
+@media (max-width: 900px) {
+    :root { --menu: 72px; }
+    .marca { width: auto; } .marca span, .menu span, .menu h6, .con-texto span { display: none; }
+    .espacio { margin: auto 4px 10px; text-align: center; } .espacio p { font-size: 11px; line-height: 1.25; margin-top: 4px; } .espacio b { display: block; }
+    #visor aside { position: absolute; inset: auto 0 0 0; width: auto; max-height: 60vh; z-index: 5; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Selector de aspecto */
+.selector { display: flex; flex: none; padding: 3px; border-radius: 20px; background: var(--buscador); }
+.selector button { height: 34px; padding: 0 14px; border-radius: 17px; font-size: 13px; font-weight: 500; color: var(--suave); }
+html:not([data-estilo="icloud"]) .selector .google, html[data-estilo="icloud"] .selector .icloud { background: var(--fondo); color: var(--azul); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+.ico-google { display: inline-flex; }
+.logo-icloud, .ico-icloud { display: none; }
+html[data-estilo="icloud"] :is(.logo-google, .ico-google) { display: none; }
+html[data-estilo="icloud"] :is(.logo-icloud, .ico-icloud) { display: inline-flex; }
+
+/* ===== Aspecto de iCloud ===== */
+html[data-estilo="icloud"] {
+    --fondo: #fff; --texto: #1d1d1f; --suave: #6e6e73; --borde: #d2d2d7; --buscador: #e9e9ed; --hueco: #e5e5ea;
+    --azul: #007aff; --azul-claro: #dcdce1; --menu-texto: #1d1d1f; --tarjeta: #fff; --rojo: #ff3b30; --lateral: #f5f5f7; --cristal: rgba(255, 255, 255, .78); --barra: 56px; --menu: 240px;
+}
+@media (prefers-color-scheme: dark) {
+    html[data-estilo="icloud"] {
+        --fondo: #000; --texto: #f5f5f7; --suave: #98989d; --borde: #38383a; --buscador: #2c2c2e; --hueco: #2c2c2e;
+        --azul: #0a84ff; --azul-claro: #3a3a3c; --menu-texto: #f5f5f7; --tarjeta: #1c1c1e; --rojo: #ff453a; --lateral: #1c1c1e; --cristal: rgba(20, 20, 22, .78);
+    }
+}
+html[data-estilo="icloud"] :is(body, h1, h2, .marca) { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+html[data-estilo="icloud"] :is(h1, h2) { font-weight: 700; letter-spacing: -.02em; }
+html[data-estilo="icloud"] .barra { background: var(--cristal); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid var(--borde); }
+html[data-estilo="icloud"] .marca { font-size: 19px; font-weight: 600; color: var(--texto); }
+html[data-estilo="icloud"] .marca b { font-weight: 600; }
+.logo-icloud { color: var(--azul); }
+.logo-icloud svg { width: 30px; height: 30px; }
+html[data-estilo="icloud"] .buscador { height: 36px; max-width: 520px; border-radius: 10px; }
+html[data-estilo="icloud"] .buscador:focus-within { background: var(--buscador); box-shadow: 0 0 0 3px color-mix(in srgb, var(--azul) 35%, transparent); }
+html[data-estilo="icloud"] .buscador input { font-size: 14px; }
+html[data-estilo="icloud"] .buscador button { padding: 4px; }
+html[data-estilo="icloud"] .buscador svg { width: 20px; height: 20px; }
+html[data-estilo="icloud"] .selector { border-radius: 9px; padding: 2px; }
+html[data-estilo="icloud"] .selector button { height: 30px; border-radius: 7px; }
+html[data-estilo="icloud"] :is(.acciones, #seleccion, #visor .arriba) .redondo { color: var(--azul); border-radius: 8px; }
+html[data-estilo="icloud"] .menu { background: var(--lateral); border-right: 1px solid var(--borde); padding: 12px 10px; }
+html[data-estilo="icloud"] .menu a { height: 36px; margin: 1px 0; padding: 0 10px; gap: 10px; border-radius: 8px; font-weight: 400; }
+html[data-estilo="icloud"] .menu a svg { width: 21px; height: 21px; color: var(--azul); }
+html[data-estilo="icloud"] .menu a.active { background: var(--azul-claro); color: var(--texto); font-weight: 600; }
+html[data-estilo="icloud"] .menu h6 { margin: 16px 10px 4px; font-size: 12px; font-weight: 600; }
+html[data-estilo="icloud"] .espacio { margin: auto 10px 6px; }
+html[data-estilo="icloud"] .boton { border: 0; border-radius: 9px; background: var(--buscador); }
+html[data-estilo="icloud"] .boton.principal { background: var(--azul); color: #fff; }
+html[data-estilo="icloud"] .cabecera-vista { padding: 18px 56px 12px 20px; }
+html[data-estilo="icloud"] .cabecera-vista h1, html[data-estilo="icloud"] .pagina h1 { font-size: 30px; }
+html[data-estilo="icloud"] :is(.pagina, .albumes) { padding-left: 20px; }
+html[data-estilo="icloud"] .portada { border-radius: 10px; }
+html[data-estilo="icloud"] #galeria { margin: 0 52px 0 2px; }
+html[data-estilo="icloud"] #galeria.principal { margin-top: 64px; }
+html[data-estilo="icloud"] #galeria.mapa-grande { margin: 0; }
+#fecha-flotante { position: fixed; top: var(--barra); left: var(--menu); right: 52px; height: 64px; display: flex; align-items: center; padding: 0 20px; font-size: 24px; font-weight: 700; letter-spacing: -.02em; background: var(--cristal); backdrop-filter: saturate(180%) blur(20px); z-index: 8; pointer-events: none; }
+#fecha-flotante[hidden] { display: none; }
+html[data-estilo="icloud"] .foto::before { display: none; }
+html[data-estilo="icloud"] .foto:hover img { filter: brightness(.92); }
+html[data-estilo="icloud"] .foto .marcar { top: auto; left: auto; right: 6px; bottom: 6px; }
+html[data-estilo="icloud"] .foto.elegida { background: var(--hueco); }
+html[data-estilo="icloud"] .foto.elegida img { transform: none; opacity: .6; }
+html[data-estilo="icloud"] .foto.elegida .marcar { background: radial-gradient(#fff 45%, transparent 46%); }
+html[data-estilo="icloud"] .foto .etiqueta { top: auto; bottom: 6px; right: 8px; }
+html[data-estilo="icloud"] .foto .etiqueta { transition: opacity .1s; }
+html[data-estilo="icloud"] :is(.foto:hover, .seleccionando .foto) .etiqueta { opacity: 0; }
+html[data-estilo="icloud"] #seleccion { background: var(--cristal); backdrop-filter: saturate(180%) blur(20px); box-shadow: none; border-bottom: 1px solid var(--borde); }
+html[data-estilo="icloud"] #seleccion b { font-size: 15px; font-weight: 600; }
+html[data-estilo="icloud"] #visor { background: var(--fondo); color: var(--texto); }
+html[data-estilo="icloud"] #visor .arriba { height: 56px; background: var(--cristal); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid var(--borde); }
+html[data-estilo="icloud"] #visor .redondo:hover { background: var(--buscador); }
+html[data-estilo="icloud"] #visor .lienzo > :is(img, video) { top: 56px; height: calc(100% - 56px - 72px); }
+html[data-estilo="icloud"] #visor .lado { bottom: 130px; }
+html[data-estilo="icloud"] #visor .lado svg { color: var(--azul); background: var(--cristal); }
+html[data-estilo="icloud"] #visor aside { background: var(--lateral); border-left: 1px solid var(--borde); }
+#visor .tira { position: absolute; inset: auto 0 0 0; height: 72px; display: flex; align-items: center; justify-content: center; gap: 2px; overflow: hidden; background: var(--cristal); backdrop-filter: blur(20px); border-top: 1px solid var(--borde); z-index: 3; }
+#visor .tira button { flex: none; width: 34px; height: 46px; padding: 0; overflow: hidden; background: var(--hueco); }
+#visor .tira button:disabled { visibility: hidden; }
+#visor .tira .actual { width: 58px; margin: 0 8px; border-radius: 4px; }
+#visor .tira img { width: 100%; height: 100%; object-fit: cover; display: block; }
+html[data-estilo="icloud"] .tarjeta { border-radius: 14px; }
+html[data-estilo="icloud"] dialog.ventana { border-radius: 14px; }
+@media (max-width: 900px) {
+    html[data-estilo="icloud"] { --menu: 72px; }
+    html[data-estilo="icloud"] .menu a { justify-content: center; }
+    .selector button { padding: 0 10px; }
+    .buscador input { text-overflow: ellipsis; }
+}
+/* Comentario: En pantallas estrechas solo se ve el botón del otro aspecto, para que quepa todo. */
+@media (max-width: 600px) {
+    .barra { gap: 8px; }
+    .buscador { min-width: 0; } .buscador input { min-width: 0; }
+    html:not([data-estilo="icloud"]) .selector .google, html[data-estilo="icloud"] .selector .icloud { display: none; }
+}
